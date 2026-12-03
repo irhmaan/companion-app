@@ -1,0 +1,23 @@
+# Dart and Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+/build/
+/coverage/
+/doc/api/
+
+# IDE files
+.idea/
+*.iml
+
+# Android build files
+/android/.gradle/
+/android/local.properties
+/android/app/build/
+/android/app/.cxx/
+
+# Windows Flutter generated files
+/windows/flutter/ephemeral/
+/windows/build/
