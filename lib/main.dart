@@ -7,6 +7,5 @@ import 'app/app.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SharedPreferences.getInstance();
-
-  runApp(const ProviderScope(child: BleApp()));
+  runApp(const ProviderScope(child: BlueConnectApp()));
 }

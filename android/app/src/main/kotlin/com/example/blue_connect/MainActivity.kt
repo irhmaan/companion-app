@@ -1,64 +1,75 @@
 package com.example.blue_connect
 
+import android.Manifest
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
-import android.os.Build
-import android.Manifest
 import android.content.pm.PackageManager
-import androidx.core.content.ContextCompat
+import android.os.Build
+
+import com.example.blue_connect.BondingPlugin
+
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
 
-    private val channel: String = "com.blue_connect/ble_system"
-
-    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+    override fun configureFlutterEngine(
+        flutterEngine: FlutterEngine
+    ) {
         super.configureFlutterEngine(flutterEngine)
 
+        // Register bonding plugin.
+        flutterEngine.plugins.add(BondingPlugin())
+
+        // Register BLE system channel.
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            channel
+            "com.blue_connect/ble_system"
         ).setMethodCallHandler { call, result ->
 
             when (call.method) {
+
                 "getConnectedGattDeviceIds" -> {
+
+                    if (
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                        checkSelfPermission(
+                            Manifest.permission.BLUETOOTH_CONNECT
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        result.error(
+                            "NO_PERMISSION",
+                            "BLUETOOTH_CONNECT permission denied",
+                            null
+                        )
+                        return@setMethodCallHandler
+                    }
+
                     try {
-                        if (
-                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                            ContextCompat.checkSelfPermission(
-                                this,
-                                Manifest.permission.BLUETOOTH_CONNECT
-                            ) != PackageManager.PERMISSION_GRANTED
-                        ) {
-                            result.error(
-                                "PERMISSION_DENIED",
-                                "Bluetooth connect permission is required.",
-                                null
-                            )
-                            return@setMethodCallHandler
-                        }
-
                         val bluetoothManager =
-                            getSystemService(BLUETOOTH_SERVICE)
-                                    as BluetoothManager
+                            getSystemService(BLUETOOTH_SERVICE) as BluetoothManager
 
-                        val connectedDevices =
-                            bluetoothManager.getConnectedDevices(
-                                BluetoothProfile.GATT
-                            )
+                        val gattDevices = bluetoothManager.getConnectedDevices(
+                            BluetoothProfile.GATT
+                        )
 
-                        val deviceIds = connectedDevices.map {
-                            it.address
+                        val hidDevices = try {
+                            bluetoothManager.getConnectedDevices(4) // BluetoothProfile.HID_HOST
+                        } catch (_: Exception) {
+                            emptyList()
                         }
 
-                        result.success(deviceIds)
+                        val allAddresses = (gattDevices + hidDevices)
+                            .map { it.address }
+                            .distinct()
+
+                        result.success(allAddresses)
 
                     } catch (e: SecurityException) {
                         result.error(
-                            "BLUETOOTH_PERMISSION_ERROR",
-                            e.message,
+                            "NO_PERMISSION",
+                            "Bluetooth permission denied",
                             null
                         )
                     } catch (e: Exception) {
